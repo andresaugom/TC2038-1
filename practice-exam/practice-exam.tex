@@ -1,0 +1,456 @@
+% Build:   make        (produces practice-exam.pdf and practice-exam-solutions.pdf)
+% Solutions are toggled with \def\SOL{1} on the command line.
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usepackage{enumitem}
+\usepackage{array,booktabs,multirow}
+\usepackage{xcolor}
+\usepackage[breakable]{tcolorbox}
+\usepackage{fancyhdr}
+\usepackage[colorlinks=false,hidelinks]{hyperref}
+\setlist[enumerate,1]{label=(\alph*),itemsep=3pt,topsep=3pt}
+\setlist[enumerate,2]{label=(\roman*),itemsep=2pt,topsep=2pt}
+\setlist[itemize]{itemsep=1pt,topsep=2pt}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt}
+
+\newif\ifsol
+\ifx\SOL\undefined\solfalse\else\soltrue\fi
+
+\pagestyle{fancy}\fancyhf{}
+\lhead{TC2038 -- Practice Exam (Modules 3--5, up to A* / IDA*)}
+\rhead{\ifsol Solutions\else Exam\fi}
+\cfoot{\thepage}
+
+% \sol{...} appears only in the solutions version
+\newcommand{\sol}[1]{\ifsol\begin{tcolorbox}[colback=green!5,colframe=green!45!black,boxrule=0.4pt,left=3pt,right=3pt,top=2pt,bottom=2pt,breakable]\small #1\end{tcolorbox}\else\vspace{1.6cm}\fi}
+\newcommand{\pts}[1]{\hfill\textbf{[#1 pts]}}
+\newcommand{\prob}[3]{\vspace{6pt}\par\noindent{\large\textbf{#1.- #2}}\hfill\textbf{(#3 points)}\par\vspace{-2pt}\hrule\vspace{4pt}}
+\newcommand{\orient}{\operatorname{orient}}
+\newcommand{\INF}{\infty}
+
+\begin{document}
+
+\begin{center}
+{\LARGE\textbf{TC2038 -- Analysis and Design of Advanced Algorithms}}\\[4pt]
+{\Large Practice Exam -- Modules 3, 4 and 5 (through A* and IDA*)}\\[4pt]
+\ifsol\textbf{SOLUTIONS}\else Name: \rule{7cm}{0.4pt}\hfill ID: \rule{3cm}{0.4pt}\fi
+\end{center}
+
+\textbf{How to use it.} The reference exam (90 min, 100 pts) had two long trace-style problems: Dijkstra and a convex hull. This practice exam covers \emph{every} algorithm in the decks, in the same style (trace it, justify it, no code). Total: 300 points. The real exam is $\approx0.9$~min/point, so:
+\begin{itemize}
+\item \textbf{Full run} $\approx 4.5$~h; \textbf{Quick run} (about 100 pts, 90 min): problems 2, 9, 13 and one more of your choice.
+\item Always \emph{show the computations}; an answer without justification gets partial credit only.
+\item Conventions: ties are broken in alphabetical / numerical order unless stated; adjacency lists are in alphabetical order.
+\end{itemize}
+
+\noindent\begin{tabular}{@{}llr@{\hspace{2em}}llr@{}}
+\toprule
+\multicolumn{3}{l}{\textbf{Module 3 -- Graphs}} & \multicolumn{3}{l}{\textbf{Module 4 -- Geometry}}\\
+\midrule
+1 & BFS, DFS, topological sort, tries & 25 & 7 & Orientation, segments, closest pair & 25\\
+2 & Dijkstra, Floyd--Warshall & 25 & 8 & Sweep line, kd-tree & 20\\
+3 & Knapsack, TSP (heuristics, Held--Karp) & 25 & 9 & Graham, Jarvis, monotone chain, duality & 25\\
+4 & Prim, Kruskal, union--find & 20 & 10 & Voronoi diagrams & 20\\
+5 & Graph coloring, optimal BST & 25 & 11 & Delaunay, randomized algorithms & 20\\
+6 & Max flow, min cut, DAG path cover & 20 & \multicolumn{3}{l}{\textbf{Module 5 -- Search}}\\
+ & & & 12 & Uninformed search, bitmasks, $n$-queens & 25\\
+ & & & 13 & Greedy, A*, IDA* & 25\\
+\bottomrule
+\end{tabular}
+
+\newpage
+%=====================================================================
+\section*{Module 3 -- Graphs}
+%=====================================================================
+
+\prob{1}{Graph traversals, topological order and tries}{25}
+
+Consider the digraph $G$ with adjacency lists (visit neighbours in the order listed):
+\[
+A:\ B,C \quad B:\ D,E \quad C:\ E,F \quad D:\ G \quad E:\ G,H \quad F:\ H \quad G:\ \emptyset \quad H:\ \emptyset
+\]
+\begin{enumerate}
+\item \pts{4} Run BFS from $A$. Give the order in which vertices are dequeued and the distance (number of edges) of each vertex from $A$.
+\sol{Order: $A,B,C,D,E,F,G,H$. Distances: $A{:}0$; $B,C{:}1$; $D,E,F{:}2$; $G,H{:}3$.}
+\item \pts{6} Run DFS from $A$. Give the discovery/finish times $d/f$ of every vertex (clock starts at 1).
+\sol{$A\,1/16$, $B\,2/11$, $D\,3/6$, $G\,4/5$, $E\,7/10$, $H\,8/9$, $C\,12/15$, $F\,13/14$.}
+\item \pts{3} Classify every edge as tree, forward, back or cross.
+\sol{Tree: $AB, BD, DG, BE, EH, AC, CF$. Cross: $EG$ ($G$ already finished, $d_G<d_E$), $CE$, $FH$. No forward or back edges (it is a DAG, so no back edges).}
+\item \pts{3} Give a topological order using the DFS finish times, and justify it.
+\sol{Decreasing finish time: $A(16),C(15),F(14),B(11),E(10),H(9),D(6),G(5)$ $\Rightarrow$ $A,C,F,B,E,H,D,G$. In a DAG every edge $u\to v$ has $f_u>f_v$ (no back edges), so sorting by decreasing $f$ respects all edges. Cost $\Theta(V+E)$.}
+\item \pts{9} \textbf{Tries.} Insert, in this order, the words \texttt{car, card, care, cat, do, dog} into an empty trie.
+\begin{enumerate}[label=(\roman*)]
+\item Draw the trie and say how many nodes it has (excluding the root). Mark the end-of-word nodes.
+\item Is \texttt{ca} a word in the trie? Is it a prefix? List all words with prefix \texttt{car}.
+\item Delete \texttt{car} and then \texttt{cat}. Which nodes are actually removed? What is the cost of insert/search in terms of word length $L$?
+\end{enumerate}
+\sol{(i) Paths: $c\!-\!a\!-\!r$ (end: car), $r\!-\!d$ (card), $r\!-\!e$ (care), $a\!-\!t$ (cat), $d\!-\!o$ (do), $o\!-\!g$ (dog). Nodes: $c,a,r,d,e,t$ under \texttt{c} and $d,o,g$ under \texttt{d} $\Rightarrow$ \textbf{9 nodes}; end-of-word flags at $r$ (car), $d$ (card), $e$ (care), $t$ (cat), $o$ (do), $g$ (dog).\\
+(ii) \texttt{ca}: not a word (node $a$ has no flag) but it is a prefix. Prefix \texttt{car}: car, card, care.\\
+(iii) Delete \texttt{car}: only unset the flag at node $r$ (it still has children $d,e$), no node removed. Delete \texttt{cat}: remove node $t$ (leaf, not end of another word); then $a$ still has child $r$ so stop. Insert/search/delete are $O(L)$, independent of the number of words.}
+\end{enumerate}
+
+%---------------------------------------------------------------------
+\prob{2}{Shortest paths: Dijkstra and Floyd--Warshall}{25}
+
+\textbf{Dijkstra.} Run Dijkstra's algorithm on the edge-weighted digraph below from some source $s$ (not told to you). Edges $u\to v\,(w)$:
+\[
+0{\to}1\,(7),\ 0{\to}2\,(9),\ 0{\to}5\,(14),\ 1{\to}2\,(10),\ 1{\to}3\,(15),\ 2{\to}3\,(11),\ 2{\to}5\,(2),
+\]
+\[
+3{\to}4\,(6),\ 3{\to}7\,(20),\ 4{\to}6\,(3),\ 5{\to}4\,(10),\ 5{\to}6\,(12),\ 6{\to}7\,(4).
+\]
+The table gives \texttt{distTo[]} and \texttt{edgeTo[]} immediately after vertex 5 was deleted from the priority queue and relaxed.
+
+\begin{center}
+\begin{tabular}{c|cccccccc}
+$v$ & 0 & 1 & 2 & 3 & 4 & 5 & 6 & 7\\\hline
+distTo & 0 & 7 & 9 & 20 & 21 & 11 & 23 & $\infty$\\
+edgeTo & null & 0$\to$1 & 0$\to$2 & 2$\to$3 & 5$\to$4 & 2$\to$5 & 5$\to$6 & null
+\end{tabular}
+\end{center}
+\begin{enumerate}
+\item \pts{4} Which vertex is the source? Give the order in which the first 4 vertices were deleted from the queue.
+\sol{Source $=0$ (the only vertex with \texttt{distTo}$=0$ and \texttt{edgeTo}$=$null). Deleting in increasing \texttt{distTo}: $0\,(0),\,1\,(7),\,2\,(9),\,5\,(11)$.}
+\item \pts{2} Which vertex is deleted next?
+\sol{Among unvisited $\{3{:}20,\ 4{:}21,\ 6{:}23,\ 7{:}\infty\}$ the smallest is vertex \textbf{3} (20).}
+\item \pts{4} Which entries of \texttt{distTo[]}/\texttt{edgeTo[]} change after it is relaxed?
+\sol{Relax $3\to4$: $20+6=26>21$, no change. Relax $3\to7$: $20+20=40<\infty$: \texttt{distTo[7]=40}, \texttt{edgeTo[7]=3$\to$7}. \textbf{Only vertex 7 changes.}}
+\item \pts{3} Complete the order in which all 8 vertices are deleted.
+\sol{$0,1,2,5,3,4,6,7$. (Vertex 4 at 21: $21+3=24>23$ no change to 6. Vertex 6 at 23: $23+4=27<40$, so \texttt{distTo[7]=27}, \texttt{edgeTo[7]=6$\to$7}.)}
+\item \pts{3} Give the final \texttt{distTo[7]} and the path from the source to 7.
+\sol{\texttt{distTo[7]}$=27$; following \texttt{edgeTo}: $7\leftarrow6\leftarrow5\leftarrow2\leftarrow0$, i.e.\ $0\to2\to5\to6\to7$ ($9+2+12+4=27$).}
+\end{enumerate}
+\textbf{Floyd--Warshall.} Weight matrix $D^{(0)}$ of a digraph on vertices $1,\dots,4$ ($\infty$ = no edge):
+\[
+D^{(0)}=\begin{pmatrix}0&3&\infty&7\\8&0&2&\infty\\5&\infty&0&1\\2&\infty&\infty&0\end{pmatrix}
+\]
+\begin{enumerate}[resume]
+\item \pts{3} Compute $D^{(1)}$ (paths may use only vertex 1 as intermediate). State the recurrence.
+\sol{$D^{(k)}_{ij}=\min\big(D^{(k-1)}_{ij},\,D^{(k-1)}_{ik}+D^{(k-1)}_{kj}\big)$.
+\[D^{(1)}=\begin{pmatrix}0&3&\infty&7\\8&0&2&15\\5&8&0&1\\2&5&\infty&0\end{pmatrix}\]
+(changed: $d_{24}=8+7=15$, $d_{32}=5+3=8$, $d_{42}=2+3=5$; $d_{34}=\min(1,5+7)=1$.)}
+\item \pts{3} Compute $D^{(2)}$.
+\sol{\[D^{(2)}=\begin{pmatrix}0&3&5&7\\8&0&2&15\\5&8&0&1\\2&5&7&0\end{pmatrix}\]
+(changed: $d_{13}=3+2=5$, $d_{43}=5+2=7$.)}
+\item \pts{3} Give the final matrix $D^{(4)}$ and the cost of the shortest path from 2 to 1 (with the path).
+\sol{$D^{(3)}=\begin{pmatrix}0&3&5&6\\7&0&2&3\\5&8&0&1\\2&5&7&0\end{pmatrix}$, \quad
+$D^{(4)}=\begin{pmatrix}0&3&5&6\\5&0&2&3\\3&6&0&1\\2&5&7&0\end{pmatrix}$.\\
+Shortest $2\to1$ costs $5$: $2\to3\to4\to1$ ($2+1+2$). Time $\Theta(V^3)$.}
+\end{enumerate}
+
+%---------------------------------------------------------------------
+\prob{3}{Knapsack and the traveling salesman}{25}
+
+\textbf{0/1 knapsack.} Capacity $W=7$. Items $(w_i,v_i)$: item 1 $=(1,2)$, item 2 $=(4,10)$, item 3 $=(3,14)$, item 4 $=(1,5)$.
+\begin{enumerate}
+\item \pts{5} Write the recurrence and fill the DP table $K[i][c]$, $i=0..4$, $c=0..7$.
+\sol{$K[i][c]=K[i-1][c]$ if $w_i>c$, else $\max(K[i-1][c],\,K[i-1][c-w_i]+v_i)$; $K[0][\cdot]=K[\cdot][0]=0$.\\[2pt]
+\begin{tabular}{c|cccccccc}
+ $c$ & 0&1&2&3&4&5&6&7\\\hline
+ $i=0$&0&0&0&0&0&0&0&0\\
+ $i=1$&0&2&2&2&2&2&2&2\\
+ $i=2$&0&2&2&2&10&12&12&12\\
+ $i=3$&0&2&2&14&16&16&16&24\\
+ $i=4$&0&5&7&14&19&21&21&24
+\end{tabular}}
+\item \pts{2} Give the optimal value and recover which items are taken.
+\sol{Optimum $K[4][7]=24$. Backtrack: $K[4][7]=K[3][7]$ so item 4 is not taken; $K[3][7]\ne K[2][7]$ ($24\ne12$) so item 3 taken, $c=4$; $K[2][4]=10\ne K[1][4]=2$ so item 2 taken, $c=0$. Items $\{2,3\}$, weight 7, value 24.}
+\item \pts{2} Show that greedy by $v/w$ ratio is not optimal here.
+\sol{Ratios: 4: 5, 3: 4.67, 1: 2, 2: 2.5. Greedy takes 4, 3 (weight 4), item 2 does not fit (needs 4, 3 left), item 1 fits: total $5+14+2=21<24$.}
+\end{enumerate}
+\textbf{TSP heuristics.} Symmetric distances between cities $A$--$E$:
+\begin{center}
+\begin{tabular}{c|ccccc}
+ & A & B & C & D & E\\\hline
+A & 0 & 9 & 8 & 7 & 11\\
+B & 9 & 0 & 12 & 6 & 3\\
+C & 8 & 12 & 0 & 10 & 5\\
+D & 7 & 6 & 10 & 0 & 4\\
+E & 11 & 3 & 5 & 4 & 0
+\end{tabular}
+\end{center}
+\begin{enumerate}[resume]
+\item \pts{3} Nearest neighbor from $A$: tour and length. Then repetitive nearest neighbor (from every city): best tour and length.
+\sol{NN from $A$: $A\to D\,(7)\to E\,(4)\to B\,(3)\to C\,(12)\to A\,(8)$ = \textbf{34}. Repetitive NN: from $B$: $B,E,D,A,C$ costs $3{+}4{+}7{+}8{+}12=34$; from $C$: $C\to E\,(5)\to B\,(3)\to D\,(6)\to A\,(7)\to C\,(8)$ = \textbf{29}; from $E$: $E,B,D,A,C$ = $3{+}6{+}7{+}8{+}5=29$; from $D$: $D,E,B,A,C,D$ = $4{+}3{+}9{+}8{+}10=34$. Best $=29$ (tour $C\,E\,B\,D\,A$).}
+\item \pts{4} Cheapest link: list each edge in order of cost and say take/skip (and why).
+\sol{Take $BE$ (3); take $DE$ (4); skip $CE$ (5) -- $E$ would have degree 3; skip $BD$ (6) -- closes cycle $B\!-\!E\!-\!D$ too early; take $AD$ (7); take $AC$ (8); skip $AB$ (9) ($A$ has degree 2), skip $CD$ (10), skip $AE$ (11); take $BC$ (12) closing the tour. Tour $A\,D\,E\,B\,C\,A$, length $7+4+3+12+8=34$.}
+\item \pts{3} Compute the MST weight and explain why it is a lower bound for the optimal tour. Is 29 optimal? Why/why not?
+\sol{MST (Kruskal): $BE\,3,\ DE\,4,\ CE\,5,\ AD\,7$ = \textbf{19}. A tour minus any edge is a spanning tree, so $\text{OPT}\ge \text{MST}=19$. This bound does not prove 29 optimal (19 $<$ 29); checking all $4!=24$ tours (12 up to direction) shows OPT $=29$. (Note: the matrix violates the triangle inequality, $BC=12>BE+EC=8$, so the MST-doubling 2-approximation does not apply.)}
+\end{enumerate}
+\textbf{Held--Karp.} Four cities $0,1,2,3$ with distances $d_{01}=10,\ d_{02}=15,\ d_{03}=20,\ d_{12}=35,\ d_{13}=25,\ d_{23}=30$ (symmetric).
+\begin{enumerate}[resume]
+\item \pts{6} Fill $C(S,j)$ = shortest path from 0 visiting exactly the cities of $S$ and ending at $j\in S$, for all $S\subseteq\{1,2,3\}$, and give the optimal tour length and one optimal tour. State the time complexity for $n$ cities.
+\sol{$C(\{1\},1)=10$, $C(\{2\},2)=15$, $C(\{3\},3)=20$.\\
+$C(\{1,2\},1)=15+35=50$; $C(\{1,2\},2)=10+35=45$; $C(\{1,3\},1)=20+25=45$; $C(\{1,3\},3)=10+25=35$; $C(\{2,3\},2)=20+30=50$; $C(\{2,3\},3)=15+30=45$.\\
+$C(\{1,2,3\},1)=\min(C(\{2,3\},2)+35=85,\ C(\{2,3\},3)+25=70)=70$;\quad
+$C(\{1,2,3\},2)=\min(C(\{1,3\},1)+35=80,\ C(\{1,3\},3)+30=65)=65$;\quad
+$C(\{1,2,3\},3)=\min(C(\{1,2\},1)+25=75,\ C(\{1,2\},2)+30=75)=75$.\\
+Close the tour: $70+10=80,\ 65+15=80,\ 75+20=95$. \textbf{Optimum 80}, e.g.\ $0\to1\to3\to2\to0$ ($10+25+30+15$). Complexity $O(n^2 2^n)$ time, $O(n2^n)$ space (vs.\ $(n-1)!$ brute force).}
+\end{enumerate}
+
+%---------------------------------------------------------------------
+\prob{4}{Minimum spanning trees}{20}
+
+Undirected weighted graph (edge $uv\,(w)$): $AB\,7,\ AD\,5,\ BC\,10,\ BD\,9,\ BE\,6,\ CE\,4,\ DE\,15,\ DF\,8,\ EF\,12,\ EG\,11,\ FG\,13$.
+\begin{enumerate}
+\item \pts{8} Run Prim's algorithm from $A$. For each step give the vertex added, the edge used, and the keys of the vertices still outside the tree after the update.
+\sol{\begin{tabular}{@{}l l p{9cm}@{}}
+Add & edge (cost) & keys outside after update\\\hline
+$A$ & -- & $B{:}7,\ D{:}5$\\
+$D$ & $AD\,(5)$ & $B{:}7,\ E{:}15,\ F{:}8$\\
+$B$ & $AB\,(7)$ & $C{:}10,\ E{:}6,\ F{:}8$ ($E$: $\min(15,6)$)\\
+$E$ & $BE\,(6)$ & $C{:}4,\ F{:}8,\ G{:}11$\\
+$C$ & $CE\,(4)$ & $F{:}8,\ G{:}11$\\
+$F$ & $DF\,(8)$ & $G{:}11$\\
+$G$ & $EG\,(11)$ & --
+\end{tabular}\\ Total weight $5+7+6+4+8+11=41$.}
+\item \pts{8} Run Kruskal's algorithm: list the edges in sorted order, mark accept/reject, and show the disjoint sets after every accepted edge.
+\sol{Sorted: $CE4,AD5,BE6,AB7,DF8,BD9,BC10,EG11,EF12,FG13,DE15$.\\
+$CE$ acc $\{C,E\}$; $AD$ acc $\{A,D\}$; $BE$ acc $\{B,C,E\}$; $AB$ acc $\{A,B,C,D,E\}$; $DF$ acc $\{A,B,C,D,E,F\}$; $BD$ \textbf{rej} (same set: cycle); $BC$ rej; $EG$ acc (all 7 in one set); $EF,FG,DE$ rej. Same tree, weight 41 (6 edges $=V-1$; stop early). Cost $O(E\log E)$.}
+\item \pts{4} Without running anything: is edge $BD$ in some MST? Justify with the cycle property. Is the MST unique here?
+\sol{No. In cycle $A\!-\!B\!-\!D\!-\!A$ the edge $BD\,(9)$ is the unique heaviest ($AB=7$, $AD=5$), so it belongs to no MST. All weights are distinct, hence the MST is unique (Prim and Kruskal agree).}
+\end{enumerate}
+
+%---------------------------------------------------------------------
+\prob{5}{Graph coloring and optimal binary search trees}{25}
+
+\textbf{Coloring.} The ``crown'' graph has vertices $a_1,\dots,a_4,b_1,\dots,b_4$ and $a_i\sim b_j$ iff $i\neq j$ (so $a_i,b_i$ are \emph{not} adjacent).
+\begin{enumerate}
+\item \pts{4} Greedy coloring in the order $a_1,b_1,a_2,b_2,a_3,b_3,a_4,b_4$ (each vertex gets the smallest color not used by a neighbour). Give the colors and the number used.
+\sol{$a_1{=}1$; $b_1{=}1$ (not adjacent to $a_1$); $a_2$ adjacent to $b_1$ $\Rightarrow$ 2; $b_2$ adjacent to $a_1$ ($1$) not $a_2$ $\Rightarrow$ 2; $a_3$ adjacent to $b_1(1),b_2(2)\Rightarrow 3$; $b_3\Rightarrow3$; $a_4\Rightarrow4$; $b_4\Rightarrow 4$. \textbf{4 colors.}}
+\item \pts{3} Run Welsh--Powell (ties broken by the order above). How many colors? Is $\chi$ smaller?
+\sol{All degrees are 3, so the sorted order is the same as above. Class 1: $a_1$, then $b_1$ (non-adjacent), $a_2$ no ($\sim b_1$), \dots $\Rightarrow\{a_1,b_1\}$; likewise $\{a_2,b_2\},\{a_3,b_3\},\{a_4,b_4\}$: \textbf{4 colors}. But the graph is bipartite ($\{a_i\}$ vs.\ $\{b_j\}$) so $\chi=2$: both heuristics are $2\times$ off; the order matters.}
+\item \pts{5} Use backtracking with $k=2$ colors (vertex order as above, colors tried in order 1, 2). Describe where it first fails, what it undoes, and the final coloring.
+\sol{$a_1{=}1,\ b_1{=}1,\ a_2{=}2$ (1 clashes with $b_1$), $b_2{=}2$ (1 clashes with $a_1$), $a_3$: neighbours $b_1(1),b_2(2)$ $\Rightarrow$ no color: \textbf{fail}. Backtrack: $b_2$ has no other color; $a_2$ has no other color; undo to $b_1$ and try $b_1{=}2$. Then $a_2{=}1$, $b_2{=}2$, $a_3{=}1$, $b_3{=}2$, $a_4{=}1$, $b_4{=}2$. Valid: $a_i=1,\ b_i=2$. $\chi=2$.}
+\item \pts{3} State the bounds $\omega\le\chi\le\Delta+1$ for this graph and why 3-coloring in general is hard.
+\sol{$\omega=2$ (it has edges, no triangle), $\Delta=3$, so $2\le\chi\le4$ (and $\chi=2$). Deciding $k$-colorability is NP-complete for $k\ge3$; 2-colorability is linear (BFS bipartite test).}
+\end{enumerate}
+\textbf{Optimal BST.} Keys $k_1<k_2<k_3<k_4$ with search probabilities $p_1..p_4=0.15,\,0.10,\,0.20,\,0.05$ and dummy-key probabilities $q_0..q_4=0.10,\,0.05,\,0.10,\,0.05,\,0.20$ (sum $=1$).
+\begin{enumerate}[resume]
+\item \pts{4} Write the recurrence for $e[i][j]$ and $w[i][j]$ and compute $w[2][3]$, $e[2][2]$, $e[3][3]$.
+\sol{$w[i][j]=w[i][j-1]+p_j+q_j$, $w[i][i-1]=q_{i-1}$;\ $e[i][i-1]=q_{i-1}$;\ $e[i][j]=\min_{i\le r\le j}\{e[i][r-1]+e[r+1][j]+w[i][j]\}$.\\
+$w[2][3]=q_1+p_2+q_2+p_3+q_3=.05+.10+.10+.20+.05=0.50$.\\
+$e[2][2]=e[2][1]+e[3][2]+w[2][2]=.05+.10+.25=0.40$. $e[3][3]=e[3][2]+e[4][3]+w[3][3]=.10+.05+.35=0.50$.}
+\item \pts{6} Compute $e[2][3]$, $e[1][2]$ and then give the optimal expected search cost $e[1][4]$ and the shape (root and subtrees) of the optimal tree. Complexity of the algorithm?
+\sol{$e[2][3]$: $r{=}2$: $e[2][1]+e[3][3]+w=.05+.50+.50=1.05$; $r{=}3$: $e[2][2]+e[4][3]+w=.40+.05+.50=0.95$ $\Rightarrow$ \textbf{0.95} (root $k_3$).\\
+$e[1][2]$: $r{=}1$: $e[1][0]+e[2][2]+w[1][2]=.10+.40+.50=1.00$; $r{=}2$: $e[1][1]+e[3][2]+.50=.45+.10+.50=1.05$ $\Rightarrow$ \textbf{1.00} (root $k_1$).\\
+Full table ($e[i][j]$): $e[1][\cdot]=0.45,1.00,1.70,\mathbf{2.55}$ ($j=1..4$); $e[2][\cdot]=.40,.95,1.70$ ($j=2..4$); $e[3][\cdot]=.50,1.25$; $e[4][4]=.55$.\\
+Roots: $\text{root}[1][4]=3$. Tree: root $k_3$; left subtree on $\{k_1,k_2\}$ with root $k_1$ and $k_2$ as its right child; right subtree: $k_4$ alone. Expected cost \textbf{2.55}. $\Theta(n^3)$ ($O(n^2)$ with Knuth's optimization).}
+\end{enumerate}
+
+%---------------------------------------------------------------------
+\prob{6}{Maximum flow, minimum cut and DAG path cover}{20}
+
+Flow network with source $s$, sink $t$ and capacities $s{\to}a\,10,\ s{\to}b\,8,\ a{\to}b\,5,\ a{\to}c\,7,\ b{\to}d\,10,\ c{\to}t\,8,\ c{\to}d\,3,\ d{\to}t\,9$.
+\begin{enumerate}
+\item \pts{9} Run Edmonds--Karp (augment along a \emph{shortest} path in the residual graph; break ties alphabetically). For each iteration give the path, its bottleneck and the cumulative flow. What is the max-flow value?
+\sol{1) $s\,a\,c\,t$ (3 edges), bottleneck $\min(10,7,8)=7$, flow 7.\\
+2) $s\,b\,d\,t$, bottleneck $\min(8,10,9)=8$, flow 15.\\
+3) residual: $s{\to}a$:3, $a{\to}b$:5, $b{\to}d$:2, $d{\to}t$:1, $c{\to}d$:3, $c{\to}t$:1. Path $s\,a\,b\,d\,t$, bottleneck $\min(3,5,2,1)=1$, flow 16.\\
+4) No augmenting path: from $s$ one reaches $a$ ($s{\to}a$ has 2 left), $b$ ($a{\to}b$ 4 left) and $d$ ($b{\to}d$ 1 left) but $d{\to}t$, $a{\to}c$ are saturated and $d{\to}c$ has residual 0 (no flow on $c{\to}d$). \textbf{Max flow $=16$.}}
+\item \pts{4} Give a minimum cut $(S,T)$ and verify the max-flow min-cut theorem.
+\sol{$S=\{s,a,b,d\}$ (reachable from $s$ in the final residual graph), $T=\{c,t\}$. Edges $S\to T$: $a{\to}c\,(7)$, $d{\to}t\,(9)$ [and $c\to d$ goes $T\to S$, not counted] $\Rightarrow$ capacity $16=|f|$. Every $S\to T$ edge is saturated, every $T\to S$ edge carries 0 flow.}
+\item \pts{7} \textbf{Path cover.} DAG with edges $1{\to}2,\ 1{\to}3,\ 2{\to}4,\ 3{\to}4,\ 3{\to}5,\ 4{\to}6,\ 5{\to}6$. Build the bipartite graph used to compute the minimum number of \emph{vertex-disjoint} paths covering all vertices, find a maximum matching, and give the paths.
+\sol{Bipartite graph: left copy $u_{out}$, right copy $v_{in}$, edge for every DAG edge (also model it as a flow: $s\to u_{out}$, $v_{in}\to t$, all capacities 1). Maximum matching, e.g.\ $1{\to}2,\ 2{\to}4,\ 3{\to}5,\ 4{\to}6$ has size 4; it cannot be 5 because $4_{out}$ and $5_{out}$ are both only adjacent to $6_{in}$. Min path cover $=|V|-|M|=6-4=\mathbf{2}$ paths: $1\to2\to4\to6$ and $3\to5$.}
+\end{enumerate}
+
+\newpage
+%=====================================================================
+\section*{Module 4 -- Computational geometry}
+%=====================================================================
+Recall $\orient(p,q,r)=(q_x-p_x)(r_y-p_y)-(q_y-p_y)(r_x-p_x)$: $>0$ left (CCW) turn, $<0$ right (CW), $=0$ collinear.
+
+\prob{7}{Orientation, segment intersection and closest pair}{25}
+
+\begin{enumerate}
+\item \pts{9} For each pair of segments, compute the four orientation values and decide if they intersect (say whether it is a proper crossing, a touching, or no intersection).
+\begin{enumerate}[label=(\roman*)]
+\item $\overline{pq}$: $(0,0)$--$(6,4)$ and $\overline{rs}$: $(2,5)$--$(5,-1)$.
+\item $\overline{pq}$: $(1,1)$--$(4,1)$ and $\overline{rs}$: $(2,3)$--$(5,0)$.
+\item $\overline{pq}$: $(0,0)$--$(2,2)$ and $\overline{rs}$: $(3,3)$--$(5,5)$.
+\end{enumerate}
+\sol{Test: $o_1=\orient(r,s,p)$, $o_2=\orient(r,s,q)$, $o_3=\orient(p,q,r)$, $o_4=\orient(p,q,s)$. Segments intersect iff $o_1o_2<0$ and $o_3o_4<0$, or some $o_i=0$ and that point lies in the bounding box of the other segment.\\
+(i) $o_1=-27,\ o_2=21,\ o_3=22,\ o_4=-26$: both products negative $\Rightarrow$ \textbf{proper crossing}.\\
+(ii) $o_1=-9,\ o_2=0,\ o_3=6,\ o_4=-3$: $q=(4,1)$ is collinear with $\overline{rs}$ (line $x+y=5$) and lies inside it $\Rightarrow$ \textbf{touching} at $(4,1)$ (an endpoint of one lies on the other); must be reported as an intersection.\\
+(iii) All four orientations are 0 (collinear), so check the projections: $[0,2]$ and $[3,5]$ do not overlap $\Rightarrow$ \textbf{disjoint}.}
+\item \pts{16} \textbf{Closest pair by divide and conquer.} Points $a(1,2),\ b(2,8),\ c(3,4),\ d(5,9),\ e(6,8),\ f(7,6),\ g(8,1),\ h(9,6)$.
+\begin{enumerate}[label=(\roman*)]
+\item (4) Sort by $x$ and split into left/right halves of 4 points. Give $\delta_L,\delta_R$ (with the pairs) and $\delta=\min$.
+\item (6) Which points lie in the strip of half-width $\delta$ around the dividing line? In what order do you examine them and how many comparisons are needed per point?
+\item (3) Give the closest pair and its distance.
+\item (3) Write the recurrence and the total running time; why does each strip point need only $O(1)$ comparisons?
+\end{enumerate}
+\sol{(i) Sorted by $x$: $a,b,c,d\,|\,e,f,g,h$; dividing line $x=5.5$ (between $d$ and $e$). Left: $ac=\sqrt8\approx2.83$ (others: $bd=\sqrt{10}$, $bc=\sqrt{17}$, \dots) so $\delta_L=2.83$. Right: $fh=2$ (also $ef=\sqrt5$, $gh=\sqrt{26}$) so $\delta_R=2$. $\delta=2$ (pair $f,h$).\\
+(ii) Strip $|x-5.5|<2$: $x\in(3.5,7.5)$: $d(5,9),e(6,8),f(7,6)$ ($c$ at $x=3$ and $h,g$ excluded). Sort by $y$: $f(6),e(8),d(9)$. Compare each only with the next $\le7$ points in $y$-order: $fe=\sqrt5=2.24>2$; $fd=\sqrt{13}$; $ed=\sqrt2=1.41<2$ $\Rightarrow$ new best.\\
+(iii) Closest pair: $d,e$ at $\sqrt2\approx1.414$ (a cross pair found only in the strip).\\
+(iv) $T(n)=2T(n/2)+O(n)$ (merge by $y$, strip scan) $=O(n\log n)$. In a $\delta\times2\delta$ box at most 8 points can be pairwise $\ge\delta$ apart (each $\delta/2$ square holds $\le1$ per half), so only the next 7 points in $y$ order need checking.}
+\end{enumerate}
+
+%---------------------------------------------------------------------
+\prob{8}{Line-segment intersection (sweep line) and kd-trees}{20}
+
+\begin{enumerate}
+\item \pts{10} Sweep line (top to bottom, Bentley--Ottmann). Segments: $s_1$: $(0,8)$--$(8,0)$, $s_2$: $(1,1)$--$(7,7)$, $s_3$: $(3,9)$--$(6,3)$.
+\begin{enumerate}[label=(\roman*)]
+\item (3) List all events in the order the sweep processes them (include discovered intersections).
+\item (5) For each event give the status structure $T$ (left to right) after it, and the pairs of neighbours you test.
+\item (2) Which pairs actually intersect and where? Running time in terms of $n$ and $k$?
+\end{enumerate}
+\sol{Lines: $s_1: y=8-x$, $s_2: y=x$, $s_3: y=15-2x$.\\
+(i) Upper endpoints and lower endpoints are in the queue from the start: $(3,9)$ $s_3$ top; $(0,8)$ $s_1$ top; $(7,7)$ $s_2$ top; then discovered $(5,5)=s_2\cap s_3$; $(4,4)=s_1\cap s_2$; lower endpoints $(6,3)$ $s_3$; $(1,1)$ $s_2$; $(8,0)$ $s_1$. Order: $y=9,8,7,5,4,3,1,0$.\\
+(ii) $y=9$: insert $s_3$; $T=[s_3]$. $y=8$: at $y=8$, $s_3$ is at $x=3.5$, $s_1$ starts at $x=0$ $\Rightarrow$ $T=[s_1,s_3]$; test $(s_1,s_3)$: $s_1\cap s_3$ would be at $(7,1)$, outside $s_3$'s range $y\ge3$ $\Rightarrow$ no. $y=7$: insert $s_2$ at $x=7$: $T=[s_1,s_3,s_2]$ (at $y=7$: $s_1$ at $x=1$, $s_3$ at $x=4$, $s_2$ at $x=7$); test $(s_3,s_2)$ $\to$ intersect at $(5,5)$, enqueue. $y=5$ $(5,5)$: swap $s_3,s_2$: $T=[s_1,s_2,s_3]$; new neighbours $(s_1,s_2)$ $\to$ intersect at $(4,4)$, enqueue; right neighbour of $s_3$: none. $y=4$ $(4,4)$: swap $s_1,s_2$: $T=[s_2,s_1,s_3]$; test $(s_1,s_3)$ $\to$ no. $y=3$: delete $s_3$: $T=[s_2,s_1]$ (no new neighbour pair to test). $y=1$: delete $s_2$: $T=[s_1]$. $y=0$: delete $s_1$.\\
+(iii) Intersections: $s_2\cap s_3=(5,5)$, $s_1\cap s_2=(4,4)$; $s_1,s_3$ do not intersect. $k=2$. $O((n+k)\log n)$, space $O(n)$. Brute force is $\Theta(n^2)$.}
+\item \pts{10} kd-tree. Build the tree for the points $(2,3),(5,4),(9,6),(4,7),(8,1),(7,2),(6,9)$ splitting on $x$ at the root, alternating, and using the median (index $\lfloor m/2\rfloor$ of the sorted list) as the node.
+\begin{enumerate}[label=(\roman*)]
+\item (5) Draw the tree (node = point, split dimension).
+\item (5) Range query $[4,8]\times[3,8]$: list the nodes visited (go left if $lo\le$ split, right if $hi\ge$ split), the points reported, and the pruned subtrees.
+\end{enumerate}
+\sol{(i) Sorted by $x$: $(2,3),(4,7),(5,4),(6,9),(7,2),(8,1),(9,6)$ $\Rightarrow$ root $(6,9)$ [split $x$]. Left set $\{(2,3),(4,7),(5,4)\}$ sorted by $y$: $(2,3),(5,4),(4,7)$ $\Rightarrow$ node $(5,4)$ [split $y$] with children $(2,3)$ and $(4,7)$. Right set $\{(7,2),(8,1),(9,6)\}$ sorted by $y$: $(8,1),(7,2),(9,6)$ $\Rightarrow$ node $(7,2)$ [split $y$], children $(8,1)$ and $(9,6)$.\\
+(ii) Visit root $(6,9)$: $y=9\notin[3,8]$, not reported; $4\le6$ go left; $8\ge6$ go right. $(5,4)$: in range $\to$ \textbf{report}; $3\le4$ left, $8\ge4$ right. $(2,3)$: $x=2$ no. $(4,7)$: in range $\to$ \textbf{report}. $(7,2)$: $y=2<3$ no; $lo=3\le2$? no $\Rightarrow$ \textbf{left child $(8,1)$ pruned}; $hi=8\ge2$: right $(9,6)$: $x=9$ no. Visited 6 of 7 nodes; reported $\{(5,4),(4,7)\}$. Cost $O(\sqrt n+k)$, build $O(n\log n)$.}
+\end{enumerate}
+
+%---------------------------------------------------------------------
+\prob{9}{Convex hulls and duality}{25}
+
+Nine points: $A(0,3),\ B(2,0),\ C(5,1),\ D(7,4),\ E(6,8),\ F(3,7),\ G(3,4),\ H(4,2),\ I(5,5)$.
+\begin{enumerate}
+\item \textbf{Graham scan} \pts{10}
+\begin{enumerate}[label=(\roman*)]
+\item (4) Identify the pivot $p_0$ and list the other 8 points in the order Graham processes them (use $\orient$ to compare, no trigonometry).
+\item (6) Give the stack (bottom$\to$top) after each point is pushed and the points popped.
+\end{enumerate}
+\sol{(i) Pivot $=B(2,0)$ (lowest $y$). Order by increasing polar angle about $B$: $C,D,H,I,E,G,F,A$. (Check: $\orient(B,C,D)=7$, $\orient(B,D,H)=2$, $\orient(B,H,I)=4$, $\orient(B,I,E)=4$, $\orient(B,E,G)=8$, all $>0$.)\\
+(ii)\\[2pt]
+\begin{tabular}{lll}
+Point & Stack after push & Popped\\\hline
+$C$ & $B,C$ & --\\
+$D$ & $B,C,D$ & --\\
+$H$ & $B,C,D,H$ & --\\
+$I$ & $B,C,D,I$ & $H$ ($\orient(D,H,I)=-7<0$)\\
+$E$ & $B,C,D,E$ & $I$\\
+$G$ & $B,C,D,E,G$ & --\\
+$F$ & $B,C,D,E,F$ & $G$\\
+$A$ & $B,C,D,E,F,A$ & --
+\end{tabular}}
+\item \pts{6} \textbf{Jarvis march} from $B$: for the first two steps ($B\to?$ and then $C\to?$) show the orientation values that justify choosing the next hull vertex. How many steps in total and what is the running time in terms of $n$ and the hull size $h$?
+\sol{From $B$: candidate $C$; $\orient(B,C,x)>0$ for all other $x$ (values: $A{:}11, D{:}7, E{:}20, F{:}20, G{:}11, H{:}4, I{:}12$) so no point is to the right of $BC$ $\Rightarrow$ next $=C$. From $C$: candidate $D$, $\orient(C,D,x)$: $A{:}19,B{:}7,E{:}11,F{:}18,G{:}12,H{:}5,I{:}8$, all $>0\Rightarrow D$. Continue $D\to E\to F\to A\to B$: hull $B,C,D,E,F,A$ ($h=6$, 6 steps). Each step scans $n$ points: $O(nh)$ (worst case $O(n^2)$).}
+\item \pts{4} \textbf{Monotone chain.} Sort the points lexicographically and give the lower hull and the upper hull (list pops). Then compute the hull area with the shoelace formula.
+\sol{Sorted: $A,B,G,F,H,C,I,E,D$. Lower: $A$; $A,B$; $A,B,G$; $A,B,G,F$; push $H$: pop $F$, pop $G$ $\to A,B,H$; push $C$: pop $H\to A,B,C$; push $I$: $A,B,C,I$; push $E$: pop $I\to A,B,C,E$; push $D$: pop $E\to A,B,C,D$. Upper (scanning from $D$ backwards): $D$; $D,E$; $D,E,I$; $D,E,I,C$; push $H$: pop $C$, pop $I\to D,E,H$; push $F$: pop $H\to D,E,F$; push $G$: $D,E,F,G$; push $B$: pop $G\to D,E,F,B$; push $A$: pop $B\to D,E,F,A$. Hull CCW: $A,B,C,D,E,F$. Shoelace: $\tfrac12|\sum x_iy_{i+1}-x_{i+1}y_i|$ with $(0,3),(2,0),(5,1),(7,4),(6,8),(3,7)$: $0\cdot0-2\cdot3=-6$; $2\cdot1-5\cdot0=2$; $5\cdot4-7\cdot1=13$; $7\cdot8-6\cdot4=32$; $6\cdot7-3\cdot8=18$; $3\cdot3-0\cdot7=9$; sum $=68\Rightarrow$ area $=\mathbf{34}$.}
+\item \pts{5} \textbf{Duality} ($p=(a,b)\mapsto p^*: y=ax-b$; $\ell: y=mx+c\mapsto\ell^*=(m,-c)$). Compute the duals of $(1,2),(2,3),(3,4)$ and show what happens (they are collinear). Then, with $\ell:y=2x+1$ and $p=(2,6)$, verify that ``$p$ above $\ell$'' $\Leftrightarrow$ ``$\ell^*$ above $p^*$''.
+\sol{Duals: $y=x-2,\ y=2x-3,\ y=3x-4$; all pass through $(1,-1)$ (set $x=1$: $-1$ each), which is the dual of the line $y=x+1$ containing the points: collinear points $\leftrightarrow$ concurrent lines. For $\ell:y=2x+1$: $\ell^*=(2,-1)$; $p=(2,6)$: $2\cdot2+1=5<6$ so $p$ is above $\ell$. $p^*: y=2x-6$, at $x=2$ equals $-2$; $\ell^*=(2,-1)$ has $y=-1>-2$: above $p^*$. \checkmark\ (Upper hull $\leftrightarrow$ lower envelope of the dual lines.)}
+\end{enumerate}
+
+%---------------------------------------------------------------------
+\prob{10}{Voronoi diagrams}{20}
+
+Sites $A(2,2),\ B(8,2),\ C(5,7),\ D(5,3)$.
+\begin{enumerate}
+\item \pts{4} Give the equation of the bisectors of $AB$ and $AD$ and the half-plane constraints that define the Voronoi cell of $A$ (Algorithm 1: intersection of half-planes). Which are active?
+\sol{$AB$: $x=5$; cell constraint $x\le5$. $AD$: $(x-2)^2+(y-2)^2\le(x-5)^2+(y-3)^2\iff 3x+y\le13$. $AC$: $(x-2)^2+(y-2)^2\le(x-5)^2+(y-7)^2\iff 3x+5y\le33$. Cell of $A=\{x\le5,\ 3x+y\le13,\ 3x+5y\le33\}$. At $(5,-2)$ both $x\le5$ and $3x+y\le13$ are tight; at $(8/3,5)$ both $3x+y\le13$ and $3x+5y\le33$ are tight. All three are active edges; the cell is \emph{unbounded} (A is on the convex hull).}
+\item \pts{6} For each of the four triples of sites compute the circumcenter and radius, and decide which triples are Delaunay (empty circle). List the Voronoi vertices.
+\sol{$ABC$: center $(5,3.6)$, $r^2=3^2+1.6^2=11.56$; $D(5,3)$ is at distance $0.6<r$ $\Rightarrow$ \emph{not} Delaunay. $ABD$: $(5,-2)$, $r=5$, $C$ at distance $9$ $\Rightarrow$ empty \checkmark. $ACD$: $(8/3,5)$, $r^2=(2/3)^2+3^2=9.44$; $B$ is far \checkmark. $BCD$: $(22/3,5)$ \checkmark by symmetry. Voronoi vertices: $(5,-2),\ (8/3,5),\ (22/3,5)$.}
+\item \pts{4} Cell of $D$: is it bounded? Give its vertices and area.
+\sol{$D$ is interior to the hull $\Rightarrow$ bounded. Its vertices are the three Voronoi vertices (circumcenters of triples containing $D$): $(5,-2),(22/3,5),(8/3,5)$. Triangle with base $22/3-8/3=14/3$ (on $y=5$) and height $7$: area $=\tfrac12\cdot\tfrac{14}{3}\cdot7=\tfrac{49}{3}\approx16.33$.}
+\item \pts{3} Check the bounds $\le2n-5$ vertices and $\le3n-6$ edges for this diagram, and say which sites have unbounded cells.
+\sol{$n=4$: $2n-5=3$ vertices (we have 3: equality), $3n-6=6$ edges: 3 bounded ($D$'s cell edges) + 3 unbounded rays $=6$ (equality). Unbounded cells: $A,B,C$ (the hull vertices).}
+\item \pts{3} Compare the naive half-plane algorithm and the divide-and-conquer algorithm: running time and the key step of D\&C.
+\sol{Naive: one cell at a time, $n-1$ half-planes per cell, $O(n\log n)$ each $\Rightarrow O(n^2\log n)$. D\&C (Shamos--Hoey): split by $x$, recurse, \emph{merge} by walking down the dividing chain (a monotone polyline of bisectors) and discarding the parts of each diagram on the wrong side: $O(n)$ merge, total $T(n)=2T(n/2)+O(n)=O(n\log n)$ (optimal).}
+\end{enumerate}
+
+%---------------------------------------------------------------------
+\prob{11}{Delaunay triangulations and randomized algorithms}{20}
+
+\begin{enumerate}
+\item \pts{6} Points $p(0,0),\ q(6,0),\ r(2,3),\ s(3,-1)$. Triangles $pqr$ and $pqs$ share edge $pq$. Decide if $pq$ is legal using the in-circle determinant (or the angles $\angle prq$ and $\angle psq$).
+\sol{$\orient(p,q,r)=18>0$ (CCW). The in-circle determinant (rows $(x-s_x,\,y-s_y,\,(x-s_x)^2+(y-s_y)^2)$ for $p,q,r$; for CCW $p,q,r$ it is $>0$ iff $s$ is inside) equals $+138>0$. Check directly: the circumcircle of $pqr$ has center $(3,1/6)$, $r^2=9+1/36$; $|s-c|^2=(7/6)^2\approx1.36<9.03\Rightarrow s$ is \textbf{inside}: $pq$ is \textbf{illegal}. Angle check: $\angle prq\approx86.8^\circ$, $\angle psq\approx143.1^\circ$, sum $230^\circ>180^\circ$ $\Rightarrow$ illegal. (If instead $s=(4,-3)$ the determinant is $-36<0$: $s$ is outside and the edge would be legal.)}
+\item \pts{4} Flip the edge. Which new edge appears, what are the new triangles, and verify they are locally Delaunay. What is the worst-case cost of Lawson's flip algorithm?
+\sol{New edge $rs$; triangles $prs$ and $qrs$ (union is the same quadrilateral). Check: $q$ is outside the circumcircle of $prs$ and $p$ is outside that of $qrs$ (in-circle determinants are $-138$ in both cases, i.e.\ outside) $\Rightarrow$ $rs$ legal. Lawson: $O(n^2)$ flips in the worst case.}
+\item \pts{4} Using Delaunay$\leftrightarrow$Voronoi duality, give the Delaunay triangulation of the sites $A,B,C,D$ of Problem~10 (edges and triangles) and check the triangle count formula $2n-2-k$ ($k$ = hull vertices).
+\sol{Delaunay triangles = triples with empty circle: $ABD,\ ACD,\ BCD$ (from Problem 10). Edges: $AB,AC,BC,AD,BD,CD$ (6 $=3n-3-k$). Triangle count $2n-2-k=8-2-3=3$ \checkmark. Edge $AB$ is shared by one triangle only (hull edge), $AD$ is shared by $ABD$ and $ACD$ (dual to a Voronoi edge).}
+\item \pts{6} Classify each as Las Vegas or Monte Carlo (and why): (i) randomized quicksort; (ii) estimating $\pi$ by sampling points in a square; (iii) randomized incremental Delaunay; (iv) Karger's min cut. For Karger on $n=6$ vertices the success probability of one run is $\ge 2/(n(n-1))$: how many independent runs guarantee success probability $\ge 0.9$?
+\sol{(i) Las Vegas (always sorted, random time, expected $O(n\log n)$). (ii) Monte Carlo (fixed time, approximate answer). (iii) Las Vegas (the result is the same DT for any order; with a random order the expected work per insertion is $O(1)$, so $O(n\log n)$ expected). (iv) Monte Carlo (may return a non-minimum cut). $p=2/30=1/15$; need $1-(14/15)^T\ge0.9\iff T\ge\ln0.1/\ln(14/15)=33.4\Rightarrow\mathbf{T=34}$ runs.}
+\end{enumerate}
+
+\newpage
+%=====================================================================
+\section*{Module 5 -- Search (up to A* and IDA*)}
+%=====================================================================
+
+\prob{12}{Uninformed search, bitmasks and $n$-queens}{25}
+
+\begin{enumerate}
+\item \pts{5} Formulate the 8-puzzle as a search problem: give the five ingredients (initial state, actions, transition model, goal test, path cost) and the branching factor range / size of the state space.
+\sol{State: $3\times3$ arrangement of $0..8$ (0 = blank). Initial: any given state. Actions: move the blank up/down/left/right (2--4 actions: corner 2, edge 3, center 4; $b\approx 2.67$ average). Transition: swap blank with neighbour. Goal: the target arrangement. Cost: 1 per move. State space $9!=362{,}880$ with only $9!/2=181{,}440$ reachable (parity).}
+\end{enumerate}
+Consider the search tree (children listed left to right; goal is node 13):
+\[
+1:\ 2,3,4\quad 2:\ 5,6\quad 3:\ 7\quad 4:\ 8,9\quad 5:\ 10\quad 6:\ 11\quad 7:\ 12,13\quad 9:\ 14
+\]
+\begin{enumerate}[resume]
+\item \pts{6} Give the order in which nodes are expanded by BFS and by DFS until the goal is expanded. Also state for each of BFS, DFS, UCS, DLS, IDS: complete? optimal (unit costs)? time and space.
+\sol{BFS: $1,2,3,4,5,6,7,8,9,10,11,12,13$ (13 nodes). DFS: $1,2,5,10,6,11,3,7,12,13$ (10 nodes).\\[2pt]
+\begin{tabular}{l l l l l}
+ & complete & optimal & time & space\\\hline
+ BFS & yes ($b$ finite) & yes (unit cost) & $O(b^d)$ & $O(b^d)$\\
+ UCS & yes ($\epsilon>0$) & yes & $O(b^{1+\lfloor C^*/\epsilon\rfloor})$ & same\\
+ DFS & no (infinite/cycles) & no & $O(b^m)$ & $O(bm)$\\
+ DLS($\ell$) & no ($\ell<d$) & no & $O(b^\ell)$ & $O(b\ell)$\\
+ IDS & yes & yes (unit cost) & $O(b^d)$ & $O(bd)$
+\end{tabular}}
+\item \pts{4} Depth-limited search with $\ell=0,1,2,3$ (IDS): give the nodes visited (goal-tested) in each iteration and the total number of visits.
+\sol{$\ell=0$: $1$ (1 node). $\ell=1$: $1,2,3,4$ (4). $\ell=2$: $1,2,5,6,3,7,4,8,9$ (9). $\ell=3$: $1,2,5,10,6,11,3,7,12,13$ (goal found; 10). Total $=1+4+9+10=24$ visits vs.\ 13 for BFS (nodes at depth $\ell$ are goal-tested but not expanded): the repeated work is dominated by the last level.}
+\item \pts{3} For $b=10$, $d=5$ compute the number of nodes generated by BFS (levels $0..d$) and by IDS, and the overhead.
+\sol{BFS: $1+10+100+1000+10^4+10^5=111{,}111$. IDS: $(d{+}1)\cdot1+d\cdot b+(d{-}1)b^2+\dots+1\cdot b^d=6+50+400+3000+20000+100000=123{,}456$. Overhead $\approx11\%$ with only $O(bd)$ memory.}
+\item \pts{3} \textbf{Bitmasks.} (i) Write the C++ expressions to set, clear, toggle and test bit $i$ of $x$; the lowest set bit; clear the lowest set bit. (ii) List, in decreasing order, all submasks of $x=1011_2$ and give the loop.
+\sol{(i) set \texttt{x|=1<<i}; clear \texttt{x\&=\~{}(1<<i)}; toggle \texttt{x\^{}=1<<i}; test \texttt{(x>>i)\&1}; lowest set bit \texttt{x\&-x}; clear it \texttt{x\&(x-1)}.\\
+(ii) \texttt{for (int s=x; ; s=(s-1)\&x) \{ ...; if (s==0) break; \}} yields $1011,1010,1001,1000,0011,0010,0001,0000$ (8 $=2^3$ submasks).}
+\item \pts{4} \textbf{4-queens with masks.} Rows are filled top to bottom with \texttt{cols}, \texttt{d1}, \texttt{d2}; after placing a queen in bit $b$: \texttt{cols|=b}, \texttt{d1=(d1|b)<<1}, \texttt{d2=(d2|b)>>1} (all masked with \texttt{1111}); the available squares are \texttt{\~{}(cols|d1|d2)\&1111}. Place a queen at column 1 in row 0 and column 3 in row 1 (columns numbered $0..3$ from the right, so bit $c$ is column $c$). Give \texttt{cols, d1, d2} and the available mask before row 2. What is the first complete solution in lexicographic order of column choices?
+\sol{Row 0, col 1: $b=0010$: \texttt{cols=0010}, \texttt{d1=0100}, \texttt{d2=0001}. Row 1: available $=\sim(0010|0100|0001)=1000$: col 3 only. Place $b=1000$: \texttt{cols=1010}, \texttt{d1=(0100|1000)<<1=1000} (mask), \texttt{d2=(0001|1000)>>1=0100}. Row 2: avail $=\sim(1010|1000|0100)=0001$ $\to$ col 0. Row 3: \texttt{cols=1011}, \texttt{d1=0010}, \texttt{d2=0010} $\to$ avail $0100$: col 2: queens at columns $(1,3,0,2)$. Complete. The two solutions of 4-queens are $(1,3,0,2)$ and $(2,0,3,1)$; in lexicographic order the first is $(1,3,0,2)$ (col 0 in row 0 dead-ends).}
+\end{enumerate}
+
+%---------------------------------------------------------------------
+\prob{13}{Informed search: greedy best-first, A* and IDA*}{25}
+
+Undirected weighted graph (step costs) and heuristic values $h$ to the goal $G$:
+\[
+SA\,2,\ SB\,3,\ AC\,5,\ AD\,4,\ BD\,2,\ BE\,6,\ CG\,3,\ DE\,3,\ DG\,7,\ EG\,2
+\]
+\begin{center}
+\begin{tabular}{c|ccccccc}
+$n$ & S & A & B & C & D & E & G\\\hline
+$h(n)$ & 8 & 6 & 5 & 3 & 4 & 2 & 0
+\end{tabular}
+\end{center}
+Break ties alphabetically; apply the goal test when a node is \emph{expanded}; never re-expand a closed node (graph search).
+\begin{enumerate}
+\item \pts{4} Is $h$ admissible? Is it consistent? Justify with the true costs $h^*$ for at least three nodes and one edge check.
+\sol{True costs $h^*$: $S{:}10,A{:}8,B{:}7,C{:}3,D{:}5,E{:}2,G{:}0$. $h\le h^*$ for all nodes $\Rightarrow$ \textbf{admissible}. Consistency $h(n)\le c(n,n')+h(n')$: e.g.\ $h(S)=8\le c(S,A)+h(A)=2+6$ \checkmark; $h(A)=6\le 4+h(D)=8$ \checkmark; $h(B)=5\le2+h(D)=6$ \checkmark; $h(D)=4\le3+2=5$ \checkmark; all edges (both directions) satisfy it $\Rightarrow$ \textbf{consistent}. Consistent $\Rightarrow$ admissible, and $f$ is non-decreasing along paths.}
+\item \pts{4} Greedy best-first search ($f=h$): expansion order, path found and its cost. Is it optimal?
+\sol{Expand $S$ ($A{:}6,B{:}5$) $\to$ $B$ (push $D{:}4$, $E{:}2$) $\to$ $E$ (push $G{:}0$) $\to$ $G$. Path $S\,B\,E\,G$ cost $3+6+2=11$. Not optimal (optimum is 10).}
+\item \pts{8} A* ($f=g+h$): give the sequence of expanded nodes with $g$ and $f$ values and the open list evolution; give the path and its cost.
+\sol{\begin{tabular}{@{}lll@{}}
+Expand & $g,f$ & generated (g,f)\\\hline
+$S$ & $0,8$ & $A(2,8),\ B(3,8)$\\
+$A$ & $2,8$ & $C(7,10),\ D(6,10)$\\
+$B$ & $3,8$ & $D(5,9)$ \emph{(better than 6)}, $E(9,11)$\\
+$D$ & $5,9$ & $E(8,10)$ (better than 9), $G(12,12)$\\
+$C$ & $7,10$ & $G(10,10)$ (better than 12)\\
+$E$ & $8,10$ & --- ($G$ via $E$ would be $g=10$, not better). Ties: $C$ before $E$, then $E$ before $G$ (all $f=10$, alphabetical)\\
+$G$ & $10,10$ & goal
+\end{tabular}\\
+Expansion order: $S,A,B,D,C,E,G$ (7 expansions). Path $S\,A\,C\,G$, cost 10 (optimal; $S\,B\,D\,E\,G$ also costs 10). Compared to greedy, A* found the better path by also accounting for $g$.}
+\item \pts{6} IDA*: give the successive thresholds, and for each iteration the nodes visited (with $f$) and pruned. (Successors in alphabetical order; no revisiting a node already on the current path.)
+\sol{Threshold $=h(S)=8$: visit $S(8)$, $A(8)$; prune $C(10)$, $D(10)$; visit $B(8)$; prune $D(9)$, $E(11)$. Next threshold $=\min$ pruned $f=9$.\\
+Threshold 9: visit $S,A$; prune $C(10),D(10)$; $B$; visit $D(9)$ via $B$; prune $D\to A\,(15)$, $E\,(10)$, $G\,(12)$; prune $E(11)$ from $B$. Next threshold 10.\\
+Threshold 10: $S(8),A(8),C(10),G(10)$ $\to$ \textbf{solution} $S\,A\,C\,G$, cost 10. Memory: $O(bd)$ (only the current path), vs.\ $O(b^d)$ for A*; cost: re-expansion of earlier levels each iteration.}
+\item \pts{3} \textbf{8-puzzle heuristics.} Start state (rows) $\begin{smallmatrix}7&2&4\\5&0&6\\8&3&1\end{smallmatrix}$, goal $\begin{smallmatrix}0&1&2\\3&4&5\\6&7&8\end{smallmatrix}$. Compute $h_1$ (misplaced tiles) and $h_2$ (Manhattan distance). Which dominates and why does that matter for A*?
+\sol{$h_1=8$ (all tiles except blank are misplaced). $h_2$: tile 7: (0,0) vs goal (2,1) $=3$; 2: (0,1) vs (0,2) $=1$; 4: (0,2) vs (1,1) $=2$; 5: (1,0) vs (1,2) $=2$; 6: (1,2) vs (2,0) $=3$; 8: (2,0) vs (2,2) $=2$; 3: (2,1) vs (1,0) $=2$; 1: (2,2) vs (0,1) $=3$. Total $=18$. Both admissible; $h_2\ge h_1$ for every state ($h_2$ dominates), so A* with $h_2$ expands no more nodes than with $h_1$ (every node expanded by $h_2$ is expanded by $h_1$) -- it gives a tighter, still-admissible estimate.}
+\end{enumerate}
+
+\vfill
+\begin{center}\textit{End of the practice exam. Good luck!}\end{center}
+\end{document}
